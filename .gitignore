@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+tests/unseen_results.csv
+*.edf
+docs/*.docx
+docs/REPORT_DRAFT.md

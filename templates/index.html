@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleep Stage Scorer</title>
+<style>
+ body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1c2430;background:#f6f8fb}
+ h1{margin-bottom:.2rem} .sub{color:#5b6677;margin-top:0}
+ .card{background:#fff;border:1px solid #dde3ec;border-radius:10px;padding:1.1rem 1.3rem;margin:1rem 0}
+ .warn{background:#fff8e6;border-color:#f0d58a} .err{background:#fdecea;border-color:#f1a9a0;color:#8a1c12}
+ label{display:block;margin:.6rem 0 .2rem;font-weight:600} input[type=text]{padding:.4rem;width:16rem}
+ button{margin-top:1rem;padding:.55rem 1.2rem;border:0;border-radius:6px;background:#2f6fed;color:#fff;font-size:1rem;cursor:pointer}
+ table{border-collapse:collapse;width:100%} th,td{padding:.35rem .6rem;border-bottom:1px solid #e6ebf2;text-align:left}
+ .big{font-size:1.5rem;font-weight:700} .muted{color:#5b6677;font-size:.9rem}
+</style></head><body>
+<h1>Sleep Stage Scorer</h1>
+<p class="sub">Automatic sleep staging from single-channel EEG (1D CNN)</p>
+
+<div class="card warn"><strong>What this system is for.</strong> {{ purpose }}</div>
+
+<div class="card">
+ <form action="/predict" method="post" enctype="multipart/form-data">
+  <label for="file">EEG recording (.edf, up to {{ max_mb }} MB)</label>
+  <input type="file" id="file" name="file" accept=".edf" required>
+  <label for="channel">EEG channel <span class="muted">(optional; default "EEG Fpz-Cz")</span></label>
+  <input type="text" id="channel" name="channel" placeholder="EEG Fpz-Cz">
+  <br><button type="submit">Analyse recording</button>
+ </form>
+</div>
+
+{% if error %}<div class="card err"><strong>Could not analyse the file.</strong> {{ error }}</div>{% endif %}
+
+{% if result %}
+<div class="card">
+ <h2>Result for {{ result.filename }}</h2>
+ <p><span class="big">{{ result.n_epochs }}</span> epochs ({{ result.hours }} h) &nbsp;|&nbsp;
+    channel: <strong>{{ result.channel }}</strong> &nbsp;|&nbsp;
+    mean confidence: <span class="big">{{ '%.0f' % (result.mean_confidence*100) }}%</span></p>
+ {% for w in result.warnings %}<p class="muted">&#9888; {{ w }}</p>{% endfor %}
+ <img alt="Predicted hypnogram" style="max-width:100%" src="data:image/png;base64,{{ plot }}">
+ <table><tr><th>Stage</th><th>Epochs</th><th>Share</th><th>Mean confidence</th></tr>
+ {% for s in result.summary %}<tr><td>{{ s.stage }}</td><td>{{ s.epochs }}</td><td>{{ s.percent }}%</td>
+   <td>{% if s.mean_confidence is not none %}{{ '%.0f' % (s.mean_confidence*100) }}%{% else %}-{% endif %}</td></tr>{% endfor %}
+ </table>
+ <p class="muted">Confidence = the model's highest class probability for an epoch. {{ result.low_confidence_epochs }} epoch(s) are below 60%.
+ Processing time: {{ result.timing.total_s }} s on this computer's CPU. Educational prototype - not for diagnosis.</p>
+</div>
+{% endif %}
+</body></html>

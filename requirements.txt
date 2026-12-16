@@ -1,0 +1,6 @@
+# Install CPU-only PyTorch first:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+flask>=3.0
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+mne>=1.6
